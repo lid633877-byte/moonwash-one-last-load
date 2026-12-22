@@ -42,6 +42,8 @@ export function shotState(name) {
     state.doorOpen = true;
     state.stage = 'won';
     state.finishedMs = 94000;
+    state.bestMs = 94000;
+    state.newBest = true;
     state.secrets = { bottles: true, clock: true, valve: true };
     state.clicks = 23;
   } else {

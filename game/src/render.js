@@ -5,6 +5,7 @@
 // Big shapes, thick outlines, huge type: it has to read at thumbnail size.
 
 import { BOX, DIAL_CENTRES, HINT_BUTTON, OBJECTIVES, PRICES, SLOTS, SOUND_BUTTON } from './config.js';
+import { gradeFor } from './state.js';
 
 const INK = '#160b2e';
 const GOLD = '#ffd94d';
@@ -144,11 +145,12 @@ function drawMoon(ctx, cx, cy, r, t, awake, spinAngle) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(spinAngle);
-  const glow = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.55);
-  glow.addColorStop(0, 'rgba(255,230,150,0.55)');
+  const glow = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.9);
+  glow.addColorStop(0, awake ? 'rgba(255,232,150,0.85)' : 'rgba(255,230,150,0.5)');
+  glow.addColorStop(0.55, 'rgba(255,214,110,0.32)');
   glow.addColorStop(1, 'rgba(255,230,150,0)');
   ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(0, 0, r * 1.55, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2); ctx.fill();
   circle(ctx, 0, 0, r, CREAM, INK, 6);
   // craters
   for (const [x, y, cr] of [[-0.55, -0.45, 0.16], [0.62, -0.55, 0.12], [-0.68, 0.35, 0.11], [0.55, 0.55, 0.15]]) {
@@ -184,30 +186,162 @@ function drawMoon(ctx, cx, cy, r, t, awake, spinAngle) {
 }
 
 // ---- room pieces ----
+// Arched starfield window behind the washer: Earth hangs over the towels,
+// so the room reads as a lunar outpost, not a flat purple wall.
+function drawArchWindow(ctx, t) {
+  const x = 372; const y = 128; const w = 536; const h = 424; const r = w / 2;
+  const arch = () => {
+    ctx.beginPath();
+    ctx.moveTo(x, y + h);
+    ctx.lineTo(x, y + r);
+    ctx.arc(x + r, y + r, r, Math.PI, 0);
+    ctx.lineTo(x + w, y + h);
+    ctx.closePath();
+  };
+  ctx.save();
+  arch();
+  const sky = ctx.createLinearGradient(0, y, 0, y + h);
+  sky.addColorStop(0, '#0a1440');
+  sky.addColorStop(0.6, '#16266b');
+  sky.addColorStop(1, '#1d3a7a');
+  ctx.fillStyle = sky;
+  ctx.fill();
+  ctx.clip();
+  for (let i = 0; i < 90; i += 1) {
+    const sx = x + ((i * 61) % w);
+    const sy = y + ((i * 43) % h);
+    ctx.fillStyle = `rgba(255,255,255,${0.35 + 0.55 * Math.abs(Math.sin(t * 1.6 + i * 2.1))})`;
+    ctx.beginPath(); ctx.arc(sx, sy, i % 7 === 0 ? 2.6 : 1.5, 0, Math.PI * 2); ctx.fill();
+  }
+  // Earth, top-right of the arch, clear of the crescent towel
+  const ex = 868; const ey = 296; const er = 32;
+  const earthGlow = ctx.createRadialGradient(ex, ey, er * 0.5, ex, ey, er * 2.1);
+  earthGlow.addColorStop(0, 'rgba(90,180,255,0.5)');
+  earthGlow.addColorStop(1, 'rgba(90,180,255,0)');
+  ctx.fillStyle = earthGlow;
+  ctx.beginPath(); ctx.arc(ex, ey, er * 2.1, 0, Math.PI * 2); ctx.fill();
+  circle(ctx, ex, ey, er, '#2a7fd4', INK, 4);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(ex, ey, er - 2, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = '#3ecf7a';
+  for (const [gx, gy, gr] of [[-14, -10, 13], [12, 4, 15], [-4, 18, 10], [18, -16, 8]]) {
+    ctx.beginPath(); ctx.ellipse(ex + gx, ey + gy, gr, gr * 0.62, 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  for (const [gx, gy, gw] of [[-16, 6, 26], [4, -20, 30], [-2, 24, 22]]) {
+    ctx.beginPath(); ctx.ellipse(ex + gx, ey + gy, gw / 2, 4.5, -0.25, 0, Math.PI * 2); ctx.fill();
+  }
+  const shade = ctx.createLinearGradient(ex - er, ey, ex + er, ey);
+  shade.addColorStop(0, 'rgba(4,8,40,0.55)');
+  shade.addColorStop(0.45, 'rgba(4,8,40,0)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(ex - er, ey - er, er * 2, er * 2);
+  ctx.restore();
+  // small ringed planet, top-left
+  circle(ctx, 412, 300, 15, '#ff9ecb', INK, 3);
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(412, 300, 28, 8, -0.35, 0, Math.PI * 2); ctx.stroke();
+  // window mullions
+  ctx.strokeStyle = 'rgba(140,220,255,0.28)';
+  ctx.lineWidth = 5;
+  for (const mx of [x + w / 3, x + (2 * w) / 3]) {
+    ctx.beginPath(); ctx.moveTo(mx, y + 40); ctx.lineTo(mx, y + h); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(x, y + 250); ctx.lineTo(x + w, y + 250); ctx.stroke();
+  // glass sheen
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  ctx.beginPath();
+  ctx.moveTo(x + 70, y + h); ctx.lineTo(x + 230, y); ctx.lineTo(x + 330, y); ctx.lineTo(x + 170, y + h);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  arch();
+  ctx.strokeStyle = '#0e7c86';
+  ctx.lineWidth = 14;
+  ctx.stroke();
+  arch();
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
 function drawRoom(ctx, t) {
   const wall = ctx.createLinearGradient(0, 0, 0, 624);
-  wall.addColorStop(0, '#2c1660');
-  wall.addColorStop(0.75, '#3d1e7a');
+  wall.addColorStop(0, '#24104e');
+  wall.addColorStop(0.55, '#3d1e7a');
   wall.addColorStop(1, '#2a1454');
   ctx.fillStyle = wall;
   ctx.fillRect(0, 0, 1280, 624);
+  // wall tiles: grout lines give the flat wall a surface
+  ctx.strokeStyle = 'rgba(255,255,255,0.055)';
+  ctx.lineWidth = 2;
+  for (let x = 0; x <= 1280; x += 80) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 550); ctx.stroke();
+  }
+  for (let y = 0; y <= 550; y += 62) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1280, y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+  for (let x = 40; x <= 1280; x += 80) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 550); ctx.stroke();
+  }
+  // side walls fall away in perspective
+  for (const side of [0, 1]) {
+    const grad = ctx.createLinearGradient(side ? 1280 : 0, 0, side ? 1150 : 130, 0);
+    grad.addColorStop(0, 'rgba(6,2,24,0.62)');
+    grad.addColorStop(1, 'rgba(6,2,24,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(side ? 1150 : 0, 0, 130, 624);
+  }
   // wallpaper stars
   for (let i = 0; i < 70; i += 1) {
     const x = (i * 173) % 1280;
     const y = (i * 97) % 500;
-    const tw = 0.35 + 0.3 * Math.sin(t * 2 + i * 1.7);
+    const tw = 0.3 + 0.3 * Math.sin(t * 2 + i * 1.7);
     ctx.fillStyle = `rgba(255,240,190,${tw})`;
     ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
   }
-  // floor: big checker tiles
-  ctx.fillStyle = '#14224a';
+  drawArchWindow(ctx, t);
+  // warm light pool spilling from the neon sign
+  const pool = ctx.createRadialGradient(640, 60, 60, 640, 300, 620);
+  pool.addColorStop(0, 'rgba(255,120,190,0.20)');
+  pool.addColorStop(0.55, 'rgba(255,190,90,0.07)');
+  pool.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, 0, 1280, 624);
+  // floor: big checker tiles in perspective
+  ctx.fillStyle = '#101c3e';
   ctx.fillRect(0, 550, 1280, 74);
   for (let row = 0; row < 2; row += 1) {
     for (let col = 0; col < 16; col += 1) {
       if ((row + col) % 2 === 0) {
-        ctx.fillStyle = '#1d3a6e';
+        ctx.fillStyle = row === 0 ? '#1d3a6e' : '#24477f';
         ctx.fillRect(col * 80, 550 + row * 37, 80, 37);
       }
+    }
+  }
+  ctx.strokeStyle = 'rgba(140,200,255,0.16)';
+  ctx.lineWidth = 2;
+  for (let col = 0; col <= 16; col += 1) {
+    ctx.beginPath();
+    ctx.moveTo(col * 80, 550);
+    ctx.lineTo(640 + (col * 80 - 640) * 1.14, 624);
+    ctx.stroke();
+  }
+  // glossy reflections of the three machines on the wet floor
+  const reflections = [
+    [36, 324, 'rgba(23,182,166,'], [452, 376, 'rgba(255,230,150,'], [932, 312, 'rgba(255,79,154,'],
+  ];
+  for (const [rx, rw, rgba] of reflections) {
+    const rg = ctx.createLinearGradient(0, 550, 0, 624);
+    rg.addColorStop(0, `${rgba}0.34)`);
+    rg.addColorStop(1, `${rgba}0)`);
+    ctx.fillStyle = rg;
+    ctx.fillRect(rx + 8, 550, rw - 16, 74);
+    ctx.fillStyle = `${rgba}0.20)`;
+    for (let i = 0; i < 5; i += 1) {
+      const sx = rx + 26 + i * ((rw - 52) / 4) + Math.sin(t * 2.2 + i * 1.9) * 3;
+      ctx.fillRect(sx, 554, 7, 52 - i * 5);
     }
   }
   ctx.fillStyle = GOLD;
@@ -219,9 +353,12 @@ function drawRoom(ctx, t) {
   ctx.beginPath();
   ctx.moveTo(-10, 118); ctx.lineTo(420, 118); ctx.lineTo(420, 208);
   ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-10, 112); ctx.lineTo(414, 112); ctx.lineTo(414, 200); ctx.stroke();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(-10, 110); ctx.lineTo(420, 110); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-10, 127); ctx.lineTo(420, 127); ctx.stroke();
   // valve wheel
   ctx.save();
   ctx.translate(120, 118);
@@ -234,14 +371,52 @@ function drawRoom(ctx, t) {
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 26, Math.sin(a) * 26); ctx.stroke();
   }
   ctx.restore();
-  // clock: closing time looms
-  circle(ctx, 1206, 76, 42, '#fff8e1');
+  // clock: closing time looms, ringed in alarm red
+  const alarmPulse = 0.55 + 0.45 * Math.sin(t * 3.2);
+  ctx.save();
+  ctx.shadowColor = `rgba(255,45,70,${alarmPulse})`;
+  ctx.shadowBlur = 26;
+  circle(ctx, 1206, 76, 42, '#fff8e1', '#ff2d46', 6);
+  ctx.restore();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(1206, 76); ctx.lineTo(1206, 48); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(1206, 76); ctx.lineTo(1226, 86); ctx.stroke();
-  text(ctx, 'CLOSING!', 1154, 76, 18, GOLD, 'right');
+  circle(ctx, 1206, 76, 5, '#ff2d46', null);
+  text(ctx, 'CLOSING!', 1154, 76, 18, '#ff5d73', 'right');
+}
+
+// Drifting steam and stray foam bubbles: the room is alive and damp.
+function drawSteam(ctx, t) {
+  for (let i = 0; i < 22; i += 1) {
+    const lane = i % 3;
+    const baseX = [400, 640, 880][lane] + ((i * 47) % 90) - 45;
+    const rise = ((t * (16 + (i % 5) * 5) + i * 61) % 330);
+    const x = baseX + Math.sin(t * 0.9 + i * 1.8) * 16;
+    const y = 548 - rise;
+    const r = 9 + (i % 4) * 6 + rise * 0.045;
+    const alpha = 0.19 * Math.sin(Math.PI * Math.min(1, rise / 330));
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(235,248,255,${alpha})`);
+    g.addColorStop(1, 'rgba(235,248,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = 0; i < 14; i += 1) {
+    const x = 90 + ((i * 89 + Math.sin(t * 0.7 + i) * 22) % 1100);
+    const y = 180 + ((i * 67 + t * 12) % 340);
+    circle(ctx, x, y, 3.5 + (i % 3) * 1.8, 'rgba(200,240,255,0.28)', 'rgba(255,255,255,0.5)', 1.2);
+  }
+}
+
+function drawVignette(ctx) {
+  const v = ctx.createRadialGradient(640, 340, 380, 640, 360, 860);
+  v.addColorStop(0, 'rgba(5,2,18,0)');
+  v.addColorStop(0.72, 'rgba(5,2,18,0.16)');
+  v.addColorStop(1, 'rgba(5,2,18,0.52)');
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, 1280, 624);
 }
 
 function drawSign(ctx, state, t) {
@@ -254,10 +429,20 @@ function drawSign(ctx, state, t) {
   text(ctx, 'MOONWASH', 656, 52, 56, '#ffe9f4');
   ctx.restore();
   drawSymbol(ctx, 'crescent', 402, 50, 24, GOLD);
-  // objective pill
+  // objective pill: alarm-red frame so the goal reads before anything else
   const objective = OBJECTIVES[state.stage] || OBJECTIVES.start;
-  box(ctx, 340, 96, 600, 40, 20, 'rgba(10,6,28,0.88)', GOLD, 3);
-  text(ctx, objective, 640, 117, 25, GOLD);
+  const won = state.stage === 'won';
+  const pulse = won ? 1 : 0.6 + 0.4 * Math.sin(t * 3.2);
+  ctx.save();
+  if (!won) { ctx.shadowColor = `rgba(255,45,70,${pulse})`; ctx.shadowBlur = 18; }
+  box(ctx, 340, 94, 600, 44, 22, won ? 'rgba(10,6,28,0.92)' : '#5c0a24', won ? '#7dff9a' : '#ff2d46', 4);
+  ctx.restore();
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 2;
+  text(ctx, (won ? '★ ' : '⚠ ') + objective, 640, 117, objective.length > 30 ? 21 : 26, won ? '#7dff9a' : '#ffffff');
+  ctx.restore();
 }
 
 const TOWELS = [
@@ -301,8 +486,20 @@ function drawCabinet(ctx, state, t, hoverId) {
     box(ctx, x + 13, 136, 20, 18, 4, '#ffffff', INK, 4);
     drawSymbol(ctx, 'crescent', x + 23, 180, 12, 'rgba(255,255,255,0.9)');
   }
+  // drop shadow, then body with a lit left edge and shaded right flank
+  ctx.fillStyle = 'rgba(4,2,16,0.45)';
+  rr(ctx, b.x + 10, b.y + 14, b.w, b.h, 18); ctx.fill();
   box(ctx, b.x, b.y, b.w, b.h, 18, '#0e7c86');
+  const cabShade = ctx.createLinearGradient(b.x, 0, b.x + b.w, 0);
+  cabShade.addColorStop(0, 'rgba(255,255,255,0.20)');
+  cabShade.addColorStop(0.25, 'rgba(255,255,255,0)');
+  cabShade.addColorStop(1, 'rgba(2,20,28,0.38)');
+  ctx.fillStyle = cabShade;
+  rr(ctx, b.x, b.y, b.w, b.h, 18); ctx.fill();
   box(ctx, b.x, b.y, b.w, 34, 18, '#0a5a63', null);
+  for (const [rx, ry] of [[b.x + 14, b.y + 16], [b.x + b.w - 14, b.y + 16], [b.x + 14, b.y + b.h - 14], [b.x + b.w - 14, b.y + b.h - 14]]) {
+    circle(ctx, rx, ry, 5, '#bfe9ff', INK, 2);
+  }
   // price board — the clue in plain sight
   const p = BOX.priceBoard;
   box(ctx, p.x, p.y, p.w, p.h, 12, '#160b2e', GOLD, 4);
@@ -356,8 +553,24 @@ function drawCabinet(ctx, state, t, hoverId) {
 function drawWasher(ctx, state, t, view) {
   const b = BOX.washer;
   const w = BOX.washerWindow;
+  ctx.fillStyle = 'rgba(4,2,16,0.45)';
+  rr(ctx, b.x + 12, b.y + 14, b.w, b.h, 26); ctx.fill();
   box(ctx, b.x, b.y, b.w, b.h, 26, '#e8f4f8');
+  const washShade = ctx.createLinearGradient(b.x, 0, b.x + b.w, 0);
+  washShade.addColorStop(0, 'rgba(255,255,255,0.55)');
+  washShade.addColorStop(0.3, 'rgba(255,255,255,0)');
+  washShade.addColorStop(1, 'rgba(20,50,90,0.30)');
+  ctx.fillStyle = washShade;
+  rr(ctx, b.x, b.y, b.w, b.h, 26); ctx.fill();
   box(ctx, b.x, b.y, b.w, 40, 26, TEAL, null);
+  // vents on the flanks
+  ctx.strokeStyle = 'rgba(20,60,90,0.35)';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 4; i += 1) {
+    ctx.beginPath(); ctx.moveTo(b.x + 18, b.y + 120 + i * 16); ctx.lineTo(b.x + 44, b.y + 120 + i * 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(b.x + b.w - 44, b.y + 120 + i * 16); ctx.lineTo(b.x + b.w - 18, b.y + 120 + i * 16); ctx.stroke();
+  }
   // feet
   box(ctx, b.x + 26, b.y + b.h - 6, 44, 18, 5, INK, null);
   box(ctx, b.x + b.w - 70, b.y + b.h - 6, 44, 18, 5, INK, null);
@@ -376,12 +589,49 @@ function drawWasher(ctx, state, t, view) {
     const by = w.cy + w.r - ((t * speed + i * 37) % (w.r * 2));
     circle(ctx, bx, by, 4 + (i % 4) * 2.4, 'rgba(200,240,255,0.5)', 'rgba(255,255,255,0.65)', 1.5);
   }
+  // drum lifters + tick ring rotate once the crank has woken the moon
+  const drumAngle = (view.spinAngle || 0) + (state.dialPowered ? t * 0.55 : 0.4);
+  ctx.save();
+  ctx.translate(w.cx, w.cy);
+  ctx.rotate(drumAngle);
+  for (let i = 0; i < 3; i += 1) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / 3);
+    box(ctx, -16, -w.r + 4, 32, 34, 12, 'rgba(160,210,240,0.5)', 'rgba(220,245,255,0.55)', 3);
+    ctx.restore();
+  }
+  for (let i = 0; i < 24; i += 1) {
+    const a = (i * Math.PI) / 12;
+    ctx.strokeStyle = i % 6 === 0 ? 'rgba(255,217,77,0.85)' : 'rgba(200,235,255,0.5)';
+    ctx.lineWidth = i % 6 === 0 ? 5 : 3;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * (w.r - 6), Math.sin(a) * (w.r - 6));
+    ctx.lineTo(Math.cos(a) * (w.r - (i % 6 === 0 ? 22 : 15)), Math.sin(a) * (w.r - (i % 6 === 0 ? 22 : 15)));
+    ctx.stroke();
+  }
+  ctx.restore();
   const moonLift = state.washerOpen ? -34 : Math.sin(t * 1.1) * 5;
   const spin = view.spinAngle || 0;
   drawMoon(ctx, w.cx, w.cy + moonLift, 92, t, state.dialPowered, spin);
-  // suds along the bottom
+  // sparkles orbiting the awake moon
+  if (state.dialPowered) {
+    for (let i = 0; i < 6; i += 1) {
+      const a = t * 1.3 + (i * Math.PI) / 3;
+      const sx = w.cx + Math.cos(a) * 108;
+      const sy = w.cy + moonLift + Math.sin(a) * 100;
+      drawSymbol(ctx, 'star', sx, sy, 7 + 3 * Math.sin(t * 4 + i * 2), 'rgba(255,240,170,0.95)');
+    }
+  }
+  // suds along the bottom, with foam highlights
   for (let i = 0; i < 9; i += 1) {
-    circle(ctx, w.cx - w.r + 22 + i * 29, w.cy + w.r - 16 + Math.sin(t * 2 + i) * 3, 20, 'rgba(255,255,255,0.92)', null);
+    const fx = w.cx - w.r + 22 + i * 29;
+    const fy = w.cy + w.r - 16 + Math.sin(t * 2 + i) * 3;
+    circle(ctx, fx, fy, 20, 'rgba(255,255,255,0.94)', null);
+    circle(ctx, fx - 6, fy - 7, 6, 'rgba(255,255,255,1)', null);
+    circle(ctx, fx + 8, fy - 3, 4, 'rgba(190,230,255,0.9)', null);
+  }
+  for (let i = 0; i < 7; i += 1) {
+    circle(ctx, w.cx - 84 + i * 28, w.cy + w.r - 44 + Math.sin(t * 2.6 + i * 1.4) * 4, 11, 'rgba(255,255,255,0.75)', null);
   }
   ctx.restore();
   // porthole ring (swings open when solved)
@@ -398,13 +648,21 @@ function drawWasher(ctx, state, t, view) {
     circle(ctx, w.cx, w.cy, w.r + 10, null, '#9fb6c4', 18);
     circle(ctx, w.cx, w.cy, w.r + 19, null, INK, 4);
     circle(ctx, w.cx, w.cy, w.r + 1, null, INK, 4);
-    // glass shine
+    // glass shine: two diagonal streaks and a rim highlight
     ctx.save();
     ctx.beginPath(); ctx.arc(w.cx, w.cy, w.r, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,0.20)';
+    ctx.beginPath();
+    ctx.ellipse(w.cx - 52, w.cy - 62, 80, 30, -0.7, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.13)';
     ctx.beginPath();
-    ctx.ellipse(w.cx - 52, w.cy - 62, 74, 30, -0.7, 0, Math.PI * 2);
+    ctx.ellipse(w.cx + 58, w.cy + 74, 62, 20, -0.7, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(w.cx, w.cy, w.r - 12, Math.PI * 1.05, Math.PI * 1.45); ctx.stroke();
     ctx.restore();
   }
 
@@ -442,9 +700,104 @@ function drawWasher(ctx, state, t, view) {
   }
 }
 
+// Heavy chain across the LAST EXIT: one padlock per lock in the chain.
+// Lock 1's padlock falls when the cabinet opens; the third correct dial
+// symbol strains lock 2's chain until it snaps (a wrong press re-chains
+// it); lock 3's big red padlock hangs on the keyhole until the moon key
+// turns. So the cover frame — cabinet open, dial 3/4 — shows one padlock
+// left between the player and freedom.
+function drawChain(ctx, x1, y1, x2, y2) {
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const links = Math.floor(dist / 27);
+  for (let i = 0; i <= links; i += 1) {
+    const x = x1 + ((x2 - x1) * i) / links;
+    const y = y1 + ((y2 - y1) * i) / links;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle + (i % 2 ? Math.PI / 2 : 0));
+    ctx.strokeStyle = '#23262f';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(210,225,245,0.75)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(-2, -3, 11, 5.5, 0, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
+    ctx.restore();
+  }
+}
+function drawPadlock(ctx, cx, cy, scale, bodyColor, label, t) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(Math.sin(t * 1.7 + cx) * 0.045);
+  ctx.scale(scale, scale);
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 5;
+  // shackle
+  ctx.strokeStyle = '#c9d4e2';
+  ctx.lineWidth = 11;
+  ctx.beginPath(); ctx.arc(0, -14, 19, Math.PI, 0); ctx.stroke();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0, -14, 25, Math.PI, 0); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -14, 13, Math.PI, 0); ctx.stroke();
+  // body
+  box(ctx, -29, -14, 58, 52, 10, bodyColor);
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  rr(ctx, -29, -14, 58, 16, 10); ctx.fill();
+  circle(ctx, 0, 6, 8, INK, null);
+  box(ctx, -4, 8, 8, 15, 3, INK, null);
+  text(ctx, label, 0, 29, 18, '#ffffff');
+  ctx.restore();
+}
+function drawHazardStrip(ctx, x, y, w, h) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = INK;
+  for (let i = -2; i < w / 26 + 2; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(x + i * 26, y + h);
+    ctx.lineTo(x + i * 26 + 13, y);
+    ctx.lineTo(x + i * 26 + 26, y);
+    ctx.lineTo(x + i * 26 + 13, y + h);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x, y, w, h);
+}
+
 function drawDoor(ctx, state, t) {
   const d = BOX.door;
+  // alarm beacons on the frame corners, pulsing red until the door opens
+  if (!state.doorOpen) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
+    for (const bx of [d.x + 16, d.x + d.w - 16]) {
+      const glow = ctx.createRadialGradient(bx, d.y - 18, 4, bx, d.y - 18, 86);
+      glow.addColorStop(0, `rgba(255,45,70,${0.5 * pulse + 0.18})`);
+      glow.addColorStop(1, 'rgba(255,45,70,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(bx, d.y - 18, 86, 0, Math.PI * 2); ctx.fill();
+      box(ctx, bx - 13, d.y - 24, 26, 10, 3, INK, null);
+      ctx.beginPath();
+      ctx.arc(bx, d.y - 24, 13, Math.PI, 0);
+      ctx.closePath();
+      ctx.fillStyle = pulse > 0.5 ? '#ff2d46' : '#a30f2c';
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      circle(ctx, bx - 4, d.y - 32, 3.5, 'rgba(255,255,255,0.85)', null);
+    }
+  }
   // frame + starfield beyond
+  ctx.fillStyle = 'rgba(4,2,16,0.45)';
+  rr(ctx, d.x - 4, d.y, d.w + 28, d.h + 14, 16); ctx.fill();
   box(ctx, d.x - 14, d.y - 14, d.w + 28, d.h + 14, 16, '#5a2a6e');
   if (state.doorOpen) {
     const sky = ctx.createLinearGradient(0, d.y, 0, d.y + d.h);
@@ -474,7 +827,18 @@ function drawDoor(ctx, state, t) {
     outlinedText(ctx, 'FREEDOM!', d.x + d.w / 2, d.y + 210, 44, GOLD);
   } else {
     box(ctx, d.x, d.y, d.w, d.h, 12, PINK);
+    const doorShade = ctx.createLinearGradient(d.x, 0, d.x + d.w, 0);
+    doorShade.addColorStop(0, 'rgba(255,255,255,0.22)');
+    doorShade.addColorStop(0.3, 'rgba(255,255,255,0)');
+    doorShade.addColorStop(1, 'rgba(70,4,40,0.42)');
+    ctx.fillStyle = doorShade;
+    rr(ctx, d.x, d.y, d.w, d.h, 12); ctx.fill();
     box(ctx, d.x + 22, d.y + 22, d.w - 44, d.h - 44, 10, null, 'rgba(22,11,46,0.55)', 5);
+    // hazard stripes top and bottom, chains slung corner to corner
+    drawHazardStrip(ctx, d.x + 10, d.y + 10, d.w - 20, 24);
+    drawHazardStrip(ctx, d.x + 10, d.y + d.h - 36, d.w - 20, 26);
+    drawChain(ctx, d.x + 18, d.y + 44, d.x + d.w - 18, d.y + d.h - 48);
+    drawChain(ctx, d.x + d.w - 18, d.y + 44, d.x + 18, d.y + d.h - 48);
     // porthole with stars
     circle(ctx, d.x + d.w / 2, d.y + 104, 56, '#141c44');
     for (let i = 0; i < 14; i += 1) {
@@ -484,9 +848,13 @@ function drawDoor(ctx, state, t) {
       ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
     }
     drawSymbol(ctx, 'crescent', d.x + d.w / 2 + 18, d.y + 88, 20, CREAM);
-    // LAST EXIT sign
-    box(ctx, d.x + 46, d.y + 178, d.w - 92, 48, 10, '#160b2e', GOLD, 4);
-    text(ctx, 'LAST EXIT', d.x + d.w / 2, d.y + 203, 34, GOLD);
+    // LAST EXIT sign, as big as the door allows
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,45,70,0.8)';
+    ctx.shadowBlur = 16;
+    box(ctx, d.x + 24, d.y + 176, d.w - 48, 58, 12, '#160b2e', '#ff2d46', 5);
+    ctx.restore();
+    text(ctx, 'LAST EXIT', d.x + d.w / 2, d.y + 206, 40, GOLD);
     // crescent keyhole plate
     const kh = BOX.doorKeyhole;
     const pulse = state.inventory.key ? 1 + Math.sin(t * 4) * 0.05 : 1;
@@ -501,6 +869,10 @@ function drawDoor(ctx, state, t) {
     // handle + bolts
     box(ctx, d.x + d.w - 44, d.y + 250, 16, 74, 8, GOLD);
     for (const y of [d.y + 60, d.y + 200, d.y + 340]) circle(ctx, d.x + 18, y, 9, GOLD, INK, 3);
+    // one padlock per lock, falling away as the chain is solved
+    if (!state.cabinetOpen) drawPadlock(ctx, d.x + 48, d.y + 142, 1, TEAL, '1', t);
+    if (!state.washerOpen && state.dialProgress < 3) drawPadlock(ctx, d.x + d.w - 48, d.y + 142, 1, '#8a6cff', '2', t + 2);
+    drawPadlock(ctx, kh.cx, d.y + 318, 1.18, '#c40f38', '3', t + 4);
   }
 }
 
@@ -510,9 +882,9 @@ function lockTag(ctx, x, y, label, solved) {
   text(ctx, label + (solved ? ' ✓' : ''), x + 98, y + 18, 19, solved ? '#7dff9a' : GOLD);
 }
 function drawLockTags(ctx, state) {
-  // headline badge, top-left
-  box(ctx, 14, 18, 334, 46, 23, PINK, INK, 4);
-  text(ctx, '🔒 3 LOCKS · 1 MOON KEY', 181, 42, 22, '#ffffff');
+  // headline badge, top-left: the stakes, in the biggest type that fits
+  box(ctx, 14, 18, 334, 46, 23, '#c40f38', INK, 4);
+  text(ctx, '⚠ ESCAPE BEFORE CLOSING!', 181, 42, 20, '#ffffff');
   lockTag(ctx, 20, 556, 'LOCK 1 · KEYPAD', state.cabinetOpen);
   lockTag(ctx, 542, 556, 'LOCK 2 · SYMBOL DIAL', state.washerOpen);
   lockTag(ctx, 1064, 556, 'LOCK 3 · MOON KEY', state.doorOpen);
@@ -579,8 +951,13 @@ export function keypadButtons() {
 function drawKeypadOverlay(ctx, state, view) {
   ctx.fillStyle = 'rgba(8,4,24,0.72)';
   ctx.fillRect(0, 0, 1280, 720);
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,45,70,0.65)';
+  ctx.shadowBlur = 26;
   box(ctx, 420, 92, 440, 516, 24, '#123a4d', GOLD, 5);
-  text(ctx, 'DETERGENT CABINET', 640, 134, 32, '#d9fff8');
+  ctx.restore();
+  drawPadlock(ctx, 458, 142, 0.55, TEAL, '1', view.t);
+  text(ctx, 'DETERGENT CABINET', 670, 134, 30, '#d9fff8');
   text(ctx, 'ENTER THE 3-DIGIT CODE', 640, 170, 20, '#bfe9ff');
   for (let i = 0; i < 3; i += 1) {
     const digit = state.keypadEntry[i];
@@ -592,18 +969,82 @@ function drawKeypadOverlay(ctx, state, view) {
     box(ctx, btn.x, btn.y, btn.w, btn.h, 14, hover ? '#ffe9a8' : '#e8f4f8');
     text(ctx, btn.label, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1, 36, INK);
   }
-  text(ctx, '← THE PRICE BOARD KNOWS · ESC TO CLOSE', 640, 584, 19, GOLD);
+  text(ctx, '← PRICE BOARD KNOWS · ESC CLOSES', 640, 584, 18, GOLD);
 }
 
 export const WIN_BUTTON = { x: 520, y: 428, w: 240, h: 64 };
 function drawWin(ctx, state, t) {
+  // confetti rain + starbursts behind the headline
+  const colors = ['#ffd94d', '#ff4f9a', '#37e0c8', '#8a6cff', '#7dff9a', '#ffffff'];
+  for (let i = 0; i < 110; i += 1) {
+    const fall = (t * (55 + (i % 5) * 17) + i * 83) % 640;
+    const x = (i * 113) % 1280 + Math.sin(t * 2.4 + i * 1.7) * 18;
+    const y = fall - 20;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(t * (1.5 + (i % 4) * 0.7) + i);
+    ctx.globalAlpha = 0.92;
+    if (i % 4 === 0) drawSymbol(ctx, 'star', 0, 0, 8, colors[i % colors.length]);
+    else { ctx.fillStyle = colors[i % colors.length]; ctx.fillRect(-7, -3.5, 14, 7); }
+    ctx.restore();
+  }
+  for (const [bx, by] of [[300, 210], [980, 190], [640, 150]]) {
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(t * 0.5 + bx);
+    ctx.strokeStyle = 'rgba(255,240,170,0.8)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4;
+      const r1 = 26 + 8 * Math.sin(t * 5 + i);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      ctx.lineTo(Math.cos(a) * (r1 + 20), Math.sin(a) * (r1 + 20));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   const bounce = Math.abs(Math.sin(t * 2.4)) * 8;
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,170,40,0.85)';
+  ctx.shadowBlur = 30;
   outlinedText(ctx, 'CLEAN GETAWAY!', 640, 268 - bounce, 84, GOLD);
+  ctx.restore();
   const secs = Math.round((state.finishedMs || 0) / 1000);
-  box(ctx, 430, 318, 420, 86, 16, 'rgba(10,6,28,0.9)', GOLD, 3);
+  box(ctx, 430, 318, 420, 86, 16, 'rgba(10,6,28,0.92)', GOLD, 3);
   text(ctx, `ESCAPED IN ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${state.clicks} CLICKS`, 640, 346, 25, '#ffffff');
   const secretsFound = state.secrets ? Object.values(state.secrets).filter(Boolean).length : 0;
-  text(ctx, secretsFound === 3 ? 'ALL 3 SECRETS FOUND!' : state.mistakes === 0 ? 'FLAWLESS — NOT ONE WRONG CODE!' : `${state.mistakes} WRONG TRY${state.mistakes === 1 ? '' : 'IES'} · ${state.hintsUsed} HINT${state.hintsUsed === 1 ? '' : 'S'}`, 640, 378, 20, '#bfe9ff');
+  const bestSecs = state.bestMs != null ? Math.round(state.bestMs / 1000) : null;
+  const bestLine = state.newBest
+    ? '★ NEW BEST TIME! ★'
+    : bestSecs != null ? `BEST ${Math.floor(bestSecs / 60)}:${String(bestSecs % 60).padStart(2, '0')} · ${secretsFound}/3 SECRETS` : null;
+  text(ctx, secretsFound === 3 ? 'ALL 3 SECRETS FOUND!' : state.mistakes === 0 ? 'FLAWLESS — NOT ONE WRONG CODE!' : `${state.mistakes} WRONG TRY${state.mistakes === 1 ? '' : 'IES'} · ${state.hintsUsed} HINT${state.hintsUsed === 1 ? '' : 'S'}`, 640, bestLine ? 372 : 378, 20, '#bfe9ff');
+  if (bestLine) text(ctx, bestLine, 640, 394, 16, GOLD);
+  // grade seal overlapping the stats card corner
+  const grade = gradeFor(state);
+  ctx.save();
+  ctx.translate(884, 356);
+  ctx.rotate(-0.1 + Math.sin(t * 2.4) * 0.03);
+  ctx.fillStyle = '#c40f38';
+  ctx.beginPath();
+  ctx.moveTo(-16, 34); ctx.lineTo(-30, 84); ctx.lineTo(-6, 68); ctx.lineTo(4, 86); ctx.lineTo(10, 36);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.shadowColor = 'rgba(255,190,40,0.9)';
+  ctx.shadowBlur = 24;
+  circle(ctx, 0, 0, 54, GOLD, INK, 5);
+  ctx.shadowBlur = 0;
+  circle(ctx, 0, 0, 43, null, '#b97e10', 3);
+  for (let i = 0; i < 12; i += 1) {
+    const a = (i * Math.PI) / 6;
+    circle(ctx, Math.cos(a) * 48, Math.sin(a) * 48, 3, '#b97e10', null);
+  }
+  text(ctx, grade, 0, -8, grade.length > 1 ? 44 : 56, '#7a4a12');
+  text(ctx, 'RANK', 0, 26, 16, '#7a4a12');
+  ctx.restore();
   box(ctx, WIN_BUTTON.x, WIN_BUTTON.y, WIN_BUTTON.w, WIN_BUTTON.h, 16, PINK);
   text(ctx, '▶ PLAY AGAIN', WIN_BUTTON.x + WIN_BUTTON.w / 2, WIN_BUTTON.y + 33, 28, '#ffffff');
 }
@@ -622,11 +1063,34 @@ export function render(ctx, state, view) {
   drawTowels(ctx, t);
   if (state.washerOpen && !state.inventory.key) {
     const bob = Math.sin(t * 2.6) * 7;
+    // rotating sunburst + halo so the key is unmissable at thumbnail size
+    ctx.save();
+    ctx.translate(812, 272 + bob);
+    const halo = ctx.createRadialGradient(0, 0, 10, 0, 0, 118);
+    halo.addColorStop(0, 'rgba(255,225,130,0.75)');
+    halo.addColorStop(1, 'rgba(255,225,130,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(0, 0, 118, 0, Math.PI * 2); ctx.fill();
+    ctx.rotate(t * 0.7);
+    ctx.fillStyle = 'rgba(255,217,77,0.35)';
+    for (let i = 0; i < 12; i += 1) {
+      ctx.save();
+      ctx.rotate((i * Math.PI) / 6);
+      ctx.beginPath();
+      ctx.moveTo(34, -9); ctx.lineTo(112, 0); ctx.lineTo(34, 9);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
     ctx.save();
     ctx.shadowColor = GOLD;
-    ctx.shadowBlur = 30;
+    ctx.shadowBlur = 34;
     drawMoonKey(ctx, 812, 272 + bob, 1.5, -0.45 + Math.sin(t * 2) * 0.08);
     ctx.restore();
+    for (let i = 0; i < 5; i += 1) {
+      const a = t * 2.2 + (i * Math.PI * 2) / 5;
+      drawSymbol(ctx, 'star', 812 + Math.cos(a) * 86, 272 + bob + Math.sin(a) * 62, 9, '#fff3c4');
+    }
     outlinedText(ctx, 'MOON KEY!', 812, 332, 27, GOLD);
   }
   // claim ticket on the floor
@@ -638,6 +1102,8 @@ export function render(ctx, state, view) {
     drawTicket(ctx, BOX.ticket.x + 46, BOX.ticket.y + 22 + bob, 1.05);
     ctx.restore();
   }
+  drawSteam(ctx, t);
+  drawVignette(ctx);
   drawLockTags(ctx, state);
   drawInventory(ctx, state, view);
   // particles

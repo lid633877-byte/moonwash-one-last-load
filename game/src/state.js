@@ -22,6 +22,8 @@ export function freshState() {
     hintsUsed: 0,
     startedAt: null, // ms timestamp of the first click
     finishedMs: null,
+    bestMs: null, // fastest escape on this device (localStorage, set by main.js)
+    newBest: false,
     toast: '',
     toastUntil: 0,
     secrets: { bottles: false, clock: false, valve: false }, // 3 hidden laundromat secrets
@@ -145,6 +147,15 @@ export function findSecret(state, id, now) {
   const found = Object.values(state.secrets).filter(Boolean).length;
   toast(state, found === 3 ? 'ALL 3 SECRETS FOUND — MASTER OF THE MOONWASH!' : SECRET_LINES[id], now);
   return 'chime';
+}
+
+// Escape grade shown on the win seal: flawless runs earn the S.
+export function gradeFor(state) {
+  const secrets = state.secrets ? Object.values(state.secrets).filter(Boolean).length : 0;
+  if (state.mistakes === 0 && state.hintsUsed === 0) return secrets === 3 ? 'S+' : 'S';
+  if (state.mistakes <= 1 && state.hintsUsed <= 1) return 'A';
+  if (state.mistakes <= 3 && state.hintsUsed <= 2) return 'B';
+  return 'C';
 }
 
 export function useHint(state, now, hints) {

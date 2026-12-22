@@ -20,7 +20,20 @@ const status = document.getElementById('status');
 const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
 
-let state = shot ? shotState(shot) : freshState();
+// Fastest escape persists on this device; shot scenes keep their own.
+const BEST_KEY = 'moonwash-best-ms';
+function loadBest() {
+  try {
+    const v = Number(localStorage.getItem(BEST_KEY));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  } catch { return null; }
+}
+function newGame() {
+  const s = freshState();
+  s.bestMs = loadBest();
+  return s;
+}
+let state = shot ? shotState(shot) : newGame();
 const view = {
   t: shot ? 2.3 : 0,
   now: shot ? 85000 : performance.now(),
@@ -131,6 +144,11 @@ function react(event, x, y) {
   play(event);
   if (event === 'unlock' || event === 'pickup') burst(x, y);
   if (event === 'win') {
+    if (state.finishedMs != null && (state.bestMs == null || state.finishedMs < state.bestMs)) {
+      state.bestMs = state.finishedMs;
+      state.newBest = true;
+      try { localStorage.setItem(BEST_KEY, String(state.finishedMs)); } catch { /* private mode */ }
+    }
     burst(1088, 360, ['#ffd94d', '#ffffff', '#ff7ab8'], 60);
     burst(640, 300, ['#37e0c8', '#ffd94d', '#ffffff'], 40);
   }
@@ -145,7 +163,7 @@ function activate(id, x = 640, y = 360) {
   state.clicks += 1;
   let event = null;
   if (id === 'again') {
-    state = freshState();
+    state = newGame();
     focusIndex = -1;
     play('pickup');
     return;
@@ -258,7 +276,7 @@ window.addEventListener('keydown', (event) => {
   }
   if (key === 'h' || key === 'H') activate('hint');
   else if (key === 'm' || key === 'M') activate('sound');
-  else if (key === 'r' || key === 'R') { state = freshState(); focusIndex = -1; }
+  else if (key === 'r' || key === 'R') { state = newGame(); focusIndex = -1; }
 });
 
 // ---- main loop ----
