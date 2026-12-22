@@ -603,7 +603,7 @@ function drawWin(ctx, state, t) {
   box(ctx, 430, 318, 420, 86, 16, 'rgba(10,6,28,0.9)', GOLD, 3);
   text(ctx, `ESCAPED IN ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${state.clicks} CLICKS`, 640, 346, 25, '#ffffff');
   const secretsFound = state.secrets ? Object.values(state.secrets).filter(Boolean).length : 0;
-  text(ctx, secretsFound === 3 ? 'ALL 3 SECRETS FOUND — MASTER OF THE MOONWASH!' : state.mistakes === 0 ? 'FLAWLESS — NOT ONE WRONG CODE!' : `${state.mistakes} WRONG TRY${state.mistakes === 1 ? '' : 'IES'} · ${state.hintsUsed} HINT${state.hintsUsed === 1 ? '' : 'S'}`, 640, 378, 20, '#bfe9ff');
+  text(ctx, secretsFound === 3 ? 'ALL 3 SECRETS FOUND!' : state.mistakes === 0 ? 'FLAWLESS — NOT ONE WRONG CODE!' : `${state.mistakes} WRONG TRY${state.mistakes === 1 ? '' : 'IES'} · ${state.hintsUsed} HINT${state.hintsUsed === 1 ? '' : 'S'}`, 640, 378, 20, '#bfe9ff');
   box(ctx, WIN_BUTTON.x, WIN_BUTTON.y, WIN_BUTTON.w, WIN_BUTTON.h, 16, PINK);
   text(ctx, '▶ PLAY AGAIN', WIN_BUTTON.x + WIN_BUTTON.w / 2, WIN_BUTTON.y + 33, 28, '#ffffff');
 }
