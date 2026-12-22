@@ -13,6 +13,7 @@ Three locks, every clue hidden in plain sight:
 - **The LAST EXIT** — the moon spits out a crescent moon key. It fits exactly one keyhole.
 
 - **One room, one frame**: price board and keypad left, moon in its washer centre, LAST EXIT right, symbol towels above, inventory of finds along the bottom
+- **3 hidden secrets** (detergent bottles, closing clock, squeaky valve) tracked in the HUD; numbered LOCK 1/2/3 tags show the chain at a glance
 - **Complete loop**: claim ticket, crank, moon key; hints (H), timer, click and mistake counters, flawless-escape rating, play again
 - **Controls**: mouse clicks everything; keyboard works the keypad (0–9), Tab+Enter walks the hotspots, H hint, R restart, M mute
 - **Art & sound**: all drawn and synthesized in code — canvas vector art, procedural WebAudio laundromat hum and lock clicks, no assets, no network

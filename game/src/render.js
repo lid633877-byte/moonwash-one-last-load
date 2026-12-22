@@ -504,6 +504,20 @@ function drawDoor(ctx, state, t) {
   }
 }
 
+// Numbered lock tags so the three-lock chain reads at a glance in any frame.
+function lockTag(ctx, x, y, label, solved) {
+  box(ctx, x, y, 196, 34, 17, solved ? '#1d5c2e' : 'rgba(10,6,28,0.92)', solved ? '#7dff9a' : GOLD, 3);
+  text(ctx, label + (solved ? ' ✓' : ''), x + 98, y + 18, 19, solved ? '#7dff9a' : GOLD);
+}
+function drawLockTags(ctx, state) {
+  // headline badge, top-left
+  box(ctx, 14, 18, 334, 46, 23, PINK, INK, 4);
+  text(ctx, '🔒 3 LOCKS · 1 MOON KEY', 181, 42, 22, '#ffffff');
+  lockTag(ctx, 20, 556, 'LOCK 1 · KEYPAD', state.cabinetOpen);
+  lockTag(ctx, 542, 556, 'LOCK 2 · SYMBOL DIAL', state.washerOpen);
+  lockTag(ctx, 1064, 556, 'LOCK 3 · MOON KEY', state.doorOpen);
+}
+
 function drawInventory(ctx, state, view) {
   const bar = BOX.inventory;
   ctx.fillStyle = '#120a2a';
@@ -537,6 +551,8 @@ function drawInventory(ctx, state, view) {
     : state.startedAt ? Math.max(0, Math.round((view.now - state.startedAt) / 1000)) : 0;
   text(ctx, `⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, 760, 656, 26, '#bfe9ff');
   text(ctx, `CLICKS ${state.clicks}`, 760, 690, 19, 'rgba(191,233,255,0.75)');
+  const secretsFound = state.secrets ? Object.values(state.secrets).filter(Boolean).length : 0;
+  text(ctx, `★ SECRETS ${secretsFound}/3`, 905, 656, 18, secretsFound === 3 ? '#7dff9a' : GOLD);
   text(ctx, 'H = HINT · R = RESTART', 905, 690, 15, 'rgba(255,255,255,0.55)');
   // buttons
   box(ctx, HINT_BUTTON.x, HINT_BUTTON.y, HINT_BUTTON.w, HINT_BUTTON.h, 12, '#3d1e7a', GOLD, 3);
@@ -586,7 +602,8 @@ function drawWin(ctx, state, t) {
   const secs = Math.round((state.finishedMs || 0) / 1000);
   box(ctx, 430, 318, 420, 86, 16, 'rgba(10,6,28,0.9)', GOLD, 3);
   text(ctx, `ESCAPED IN ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${state.clicks} CLICKS`, 640, 346, 25, '#ffffff');
-  text(ctx, state.mistakes === 0 ? 'FLAWLESS — NOT ONE WRONG CODE!' : `${state.mistakes} WRONG TRY${state.mistakes === 1 ? '' : 'IES'} · ${state.hintsUsed} HINT${state.hintsUsed === 1 ? '' : 'S'}`, 640, 378, 20, '#bfe9ff');
+  const secretsFound = state.secrets ? Object.values(state.secrets).filter(Boolean).length : 0;
+  text(ctx, secretsFound === 3 ? 'ALL 3 SECRETS FOUND — MASTER OF THE MOONWASH!' : state.mistakes === 0 ? 'FLAWLESS — NOT ONE WRONG CODE!' : `${state.mistakes} WRONG TRY${state.mistakes === 1 ? '' : 'IES'} · ${state.hintsUsed} HINT${state.hintsUsed === 1 ? '' : 'S'}`, 640, 378, 20, '#bfe9ff');
   box(ctx, WIN_BUTTON.x, WIN_BUTTON.y, WIN_BUTTON.w, WIN_BUTTON.h, 16, PINK);
   text(ctx, '▶ PLAY AGAIN', WIN_BUTTON.x + WIN_BUTTON.w / 2, WIN_BUTTON.y + 33, 28, '#ffffff');
 }
@@ -621,6 +638,7 @@ export function render(ctx, state, view) {
     drawTicket(ctx, BOX.ticket.x + 46, BOX.ticket.y + 22 + bob, 1.05);
     ctx.restore();
   }
+  drawLockTags(ctx, state);
   drawInventory(ctx, state, view);
   // particles
   for (const p of view.particles) {

@@ -12,11 +12,12 @@ export function shotState(name) {
   state.startedAt = 1000;
   state.clicks = 14;
   if (name === 'keypad') {
+    // big keypad close-up mid-entry: price board clue visible at the edge
     state.inventory.ticket = true;
-    state.cabinetOpen = true;
-    state.keypadEntry = '314';
-    state.stage = 'cabinetOpen';
-    state.clicks = 6;
+    state.keypadOpen = true;
+    state.keypadEntry = '31';
+    state.stage = 'ticket';
+    state.clicks = 5;
   } else if (name === 'washer') {
     state.inventory.ticket = true;
     state.inventory.crank = true;
@@ -41,6 +42,7 @@ export function shotState(name) {
     state.doorOpen = true;
     state.stage = 'won';
     state.finishedMs = 94000;
+    state.secrets = { bottles: true, clock: true, valve: true };
     state.clicks = 23;
   } else {
     // cover (default)
@@ -50,8 +52,10 @@ export function shotState(name) {
     state.keypadEntry = '314';
     state.crankInstalled = true;
     state.dialPowered = true;
-    state.dialProgress = 2;
+    state.dialProgress = 3;
     state.stage = 'dial';
+    state.secrets.bottles = true;
+    state.secrets.valve = true;
   }
   state.toast = '';
   state.toastUntil = 0;

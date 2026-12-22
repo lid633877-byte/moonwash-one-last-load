@@ -8,7 +8,7 @@
 import { BOX, DIAL_CENTRES, HINTS, HINT_BUTTON, SLOTS, SOUND_BUTTON, STAGE } from './config.js';
 import {
   freshState, installCrank, pressDial, pressKeypadDigit, takeCrank,
-  takeKey, takeTicket, tryDoor, turnCrank, useHint,
+  findSecret, takeKey, takeTicket, tryDoor, turnCrank, useHint,
 } from './state.js';
 import { keypadButtons, render, WIN_BUTTON } from './render.js';
 import { isMuted, play, setMuted } from './audio.js';
@@ -105,6 +105,9 @@ function hotspots() {
       spots.push({ id: `slot-${slot.item}`, label: slot.label, ...slot });
     }
   }
+  spots.push({ id: 'secret-bottles', label: 'DETERGENT BOTTLES', x: 78, y: 130, w: 190, h: 86 });
+  spots.push({ id: 'secret-clock', label: 'THE CLOSING CLOCK', cx: 1206, cy: 76, r: 46 });
+  spots.push({ id: 'secret-valve', label: 'SQUEAKY VALVE', cx: 120, cy: 118, r: 34 });
   spots.push({ id: 'hint', label: 'GET A HINT (H)', ...HINT_BUTTON });
   spots.push({ id: 'sound', label: 'SOUND ON/OFF (M)', ...SOUND_BUTTON });
   return spots;
@@ -181,7 +184,8 @@ function activate(id, x = 640, y = 360) {
       event = 'beep';
       break;
     default:
-      if (id.startsWith('dial-')) event = pressDial(state, id.slice(5), now);
+      if (id.startsWith('secret-')) event = findSecret(state, id.slice(7), now);
+      else if (id.startsWith('dial-')) event = pressDial(state, id.slice(5), now);
       else if (id.startsWith('slot-')) {
         const item = id.slice(5);
         state.selected = state.selected === item ? null : item;

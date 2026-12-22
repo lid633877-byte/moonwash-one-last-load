@@ -24,6 +24,7 @@ export function freshState() {
     finishedMs: null,
     toast: '',
     toastUntil: 0,
+    secrets: { bottles: false, clock: false, valve: false }, // 3 hidden laundromat secrets
   };
 }
 
@@ -128,6 +129,22 @@ export function tryDoor(state, now) {
   state.finishedMs = state.startedAt ? now - state.startedAt : 0;
   toast(state, 'THE LAST EXIT SWINGS OPEN TO THE STARS!', now);
   return 'win';
+}
+
+const SECRET_LINES = {
+  bottles: 'SECRET 1/3: MOONSHINE DETERGENT — “NOW WITH 20% MORE MOON.”',
+  clock: 'SECRET 2/3: THE CLOCK IS STUCK AT CLOSING. IT ALWAYS IS.',
+  valve: 'SECRET 3/3: THE VALVE SQUEAKS IN B-FLAT. THE MOON HUMS ALONG.',
+};
+export function findSecret(state, id, now) {
+  if (!state.secrets || state.secrets[id]) {
+    toast(state, 'ALREADY FOUND. THE LAUNDROMAT KEEPS NO MORE SECRETS HERE.', now);
+    return 'beep';
+  }
+  state.secrets[id] = true;
+  const found = Object.values(state.secrets).filter(Boolean).length;
+  toast(state, found === 3 ? 'ALL 3 SECRETS FOUND — MASTER OF THE MOONWASH!' : SECRET_LINES[id], now);
+  return 'chime';
 }
 
 export function useHint(state, now, hints) {
